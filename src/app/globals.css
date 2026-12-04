@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@theme {
+  /* Original logo ink: #2E2F92 */
+  --color-brand-50: #f2f4fb;
+  --color-brand-100: #e3e8f7;
+  --color-brand-200: #c8d1ef;
+  --color-brand-300: #a2b0e2;
+  --color-brand-400: #6f7fcc;
+  --color-brand-500: #4a55b3;
+  --color-brand-600: #3a42a3;
+  --color-brand: #2e2f92;
+  --color-brand-800: #24257a;
+  --color-brand-900: #1b1c5c;
+  --color-brand-950: #11123d;
+
+  /* Scandinavian light blue */
+  --color-sky-soft: #f3f8fc;
+  --color-sky-mist: #e6f0f9;
+  --color-sky-line: #d3e3f2;
+  --color-sky-accent: #7fb3e0;
+
+  /* Neutrals with a slight cool tint */
+  --color-ink: #141726;
+  --color-ink-soft: #3d4255;
+  --color-muted: #5b6175;
+  --color-line: #e5e8ef;
+  --color-paper: #fbfcfe;
+  /* Form-field boundary: 3.2:1 against white (WCAG 1.4.11 non-text contrast). */
+  --color-field-line: #8790a7;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(20 23 38 / 0.04), 0 8px 24px -12px rgb(20 23 38 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(20 23 38 / 0.04), 0 24px 48px -24px rgb(46 47 146 / 0.28);
+  --shadow-card-hover: 0 2px 4px rgb(20 23 38 / 0.04), 0 18px 40px -20px rgb(46 47 146 / 0.30);
+  --shadow-menu: 0 1px 0 rgb(20 23 38 / 0.04), 0 32px 64px -32px rgb(17 18 61 / 0.28);
+
+  --animate-sheet-up: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 200ms ease-out;
+  /* Calm entrance for secondary content (never for the LCP heading/photo). */
+  --animate-fade-up: fade-up 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+:root {
+  --bottom-nav-h: 4.25rem;
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  scroll-padding-top: 7rem;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Reserve space for the fixed mobile bottom navigation + iOS home indicator. */
+@media (max-width: 1023.98px) {
+  html {
+    /* Focus/anchor scrolling keeps targets clear of the sticky top bar and the fixed bottom nav. */
+    scroll-padding-top: calc(4.75rem + env(safe-area-inset-top) + 1rem);
+    scroll-padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 1rem);
+  }
+  body {
+    padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Balance only the big headings; global text-wrap on every element is costly for layout. */
+h1, h2 {
+  text-wrap: balance;
+}
+
+/* In the base layer so components can override the colour (e.g. white on indigo).
+   No border-radius here: the outline follows each element's own radius. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Side padding respects the notch / rounded corners in landscape (each side separately). */
+@utility container-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+  @media (min-width: 640px) {
+    padding-left: max(2rem, env(safe-area-inset-left));
+    padding-right: max(2rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 1280px) {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Vertical rhythm shared by all page sections (tighter than before, still airy). */
+@utility section-y {
+  padding-block: 4rem;
+  @media (min-width: 1024px) {
+    padding-block: 5.5rem;
+  }
+}
+
+/* Discreet indigo line grid, faded towards the edges. Decorative surfaces only. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(46 47 146 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(46 47 146 / 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+
+/* Light grid for use on indigo surfaces. */
+@utility bg-grid-light {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 70% at 100% 0%, #000 20%, transparent 70%);
+}

@@ -30,6 +30,14 @@ yarn-error.log*
 
 # env files
 .env*.local
+.env
+.env.*
+!.env.example
+/.next-audit/
+/.next-audit-dev/
+/test-results/
+/playwright-report/
+/audit-results/
 
 # vercel
 .vercel
@@ -37,3 +45,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local tooling
+/scripts/.cache/
+/.next-prod/
+/lighthouse/
