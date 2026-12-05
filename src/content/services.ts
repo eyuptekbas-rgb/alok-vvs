@@ -26,6 +26,8 @@ export interface Service {
   slug: string;
   title: string;
   description: string;
+  /** Optional shorter search-result text (≤ 160 chars) when `description` is too long. Same claims only. */
+  seoDescription?: string;
   shortDescription: string;
   highlights: string[];
   group: ServiceGroupId;
@@ -46,6 +48,8 @@ export const services: Service[] = [
     title: "VVS Installation",
     description:
       "Professionel installation og udskiftning af alle typer VVS-løsninger. Vi håndterer alt fra vandhaner og toiletter til komplette rørsystemer i nybyg og renovering.",
+    seoDescription:
+      "Professionel installation og udskiftning af VVS-løsninger — fra vandhaner og toiletter til komplette rørsystemer i nybyg og renovering.",
     shortDescription: "Professionel installation og udskiftning af VVS-løsninger.",
     highlights: [
       "Komplet rørinstallation",
@@ -130,6 +134,8 @@ export const services: Service[] = [
     title: "Varmepumpe",
     description:
       "Installation, service og reparation af alle typer varmepumper. Luft-til-vand, luft-til-luft og jordvarme — vi rådgiver om den bedste løsning til dit hjem og sikrer korrekt dimensionering og installation.",
+    seoDescription:
+      "Installation, service og reparation af varmepumper: luft-til-vand, luft-til-luft og jordvarme. Vi rådgiver om løsning og dimensionering til dit hjem.",
     shortDescription: "Varmepumpeløsninger til effektiv og grøn opvarmning.",
     highlights: [
       "Luft-til-vand varmepumper",
@@ -147,6 +153,8 @@ export const services: Service[] = [
     title: "Gasfyr",
     description:
       "Professionel installation, service og reparation af gasfyr. Vi sørger for sikker drift, årligt eftersyn og energioptimering af dit gasfyrede anlæg — også udskiftning til mere energieffektive løsninger.",
+    seoDescription:
+      "Installation, service og reparation af gasfyr. Sikker drift, årligt eftersyn og energioptimering — også udskiftning til mere energieffektive løsninger.",
     shortDescription: "Installation og service af gasfyr med fokus på sikkerhed.",
     highlights: [
       "Installation af kondenserende gasfyr",

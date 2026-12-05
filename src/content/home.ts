@@ -9,7 +9,7 @@ export const home = {
   seo: {
     title: "Alok VVS — Autoriseret VVS-installatør & kloakmester på Sjælland",
     description:
-      "Alok VVS er autoriseret VVS-installatør og autoriseret kloakmester på Sjælland. VVS-installation, badeværelse, kloak, fjernvarme, varmepumpe, gasfyr, gulvvarme og akut VVS for private og erhverv.",
+      "Autoriseret VVS-installatør og kloakmester på Sjælland. VVS, badeværelse, kloak, fjernvarme, varmepumpe, gasfyr og akut VVS for private og erhverv.",
   },
   hero: {
     eyebrow: "Autoriseret VVS-installatør & Aut. Kloakmester",

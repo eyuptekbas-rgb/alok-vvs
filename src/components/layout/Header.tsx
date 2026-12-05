@@ -14,8 +14,8 @@ export function Header() {
 
   return (
     <>
-      {/* Utility bar */}
-      <div className="hidden bg-sky-soft lg:block text-[0.8125rem] text-ink-soft">
+      {/* Utility bar: a labelled landmark, so all page content sits inside a region (axe "region"). */}
+      <aside aria-label="Kontaktinformation" className="hidden bg-sky-soft lg:block text-[0.8125rem] text-ink-soft">
         <div className="container-page flex h-10 items-center justify-end">
           <ul className="flex items-center gap-7">
             <li className="flex items-center gap-2">
@@ -34,7 +34,7 @@ export function Header() {
             </li>
           </ul>
         </div>
-      </div>
+      </aside>
 
       <header className="sticky top-0 z-50 hidden border-b border-line/80 bg-white/[0.97] lg:block">
         {/* Keep the brand present without letting the logo crowd the navigation. */}

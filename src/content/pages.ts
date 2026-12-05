@@ -9,7 +9,7 @@ export const pages = {
     seo: {
       title: "Services — VVS, varme og kloak",
       description:
-        "Alle 13 services fra Alok VVS: VVS-installation, badeværelse, kloak, fjernvarme, gulvvarme, varmepumpe, gasfyr, varmeservice, akut VVS, service, fejlfinding og erhvervsløsninger.",
+        "Alle 13 services fra Alok VVS: VVS-installation, badeværelse, kloak, fjernvarme, gulvvarme, varmepumpe, gasfyr, akut VVS, service og erhvervsløsninger.",
     },
     eyebrow: "Vores services",
     title: "Professionelle VVS-løsninger",

@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildMetadata({
     // Local SEO with the verified service area only ("Sjælland & omegn").
     title: `${service.title} på Sjælland`,
-    description: service.description,
+    description: service.seoDescription ?? service.description,
     path: serviceHref(service.slug),
     image: photo ? { url: photo.src, width: photo.width, height: photo.height, alt: photo.alt } : undefined,
   });
