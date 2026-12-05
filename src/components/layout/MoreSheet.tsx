@@ -26,10 +26,10 @@ export interface MoreSheetProps {
 const legalIcons: Record<string, LucideIcon> = { "/privatliv": ShieldCheck, "/betingelser": FileText, "/cookies": Cookie };
 
 const row =
-  "group flex min-h-14 items-center gap-3.5 px-4 text-[0.9375rem] font-medium text-ink transition-colors duration-150 " +
+  "group flex min-h-12 items-center gap-3 px-3.5 text-[0.9375rem] font-medium text-ink transition-colors duration-150 " +
   "hover:bg-sky-soft active:bg-sky-mist focus-visible:outline-offset-[-3px]";
 const rowIcon =
-  "flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-mist text-brand transition-colors duration-150 group-hover:bg-brand group-hover:text-white";
+  "flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-mist text-brand transition-colors duration-150 group-hover:bg-brand group-hover:text-white";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -77,7 +77,7 @@ export function MoreSheet({ open, onClose, companyLinks, serviceGroups, legalLin
       className={
         // Sits just above the bottom nav (its height + safe area + gap), centred and capped on tablets.
         "mx-2 mt-auto mb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.5rem)] w-[calc(100%-1rem)] max-w-xl " +
-        "max-h-[min(85dvh,calc(100dvh-var(--bottom-nav-h)-env(safe-area-inset-bottom)-1.5rem))] sm:mx-auto " +
+        "max-h-[min(78dvh,calc(100dvh-var(--bottom-nav-h)-env(safe-area-inset-bottom)-1.5rem))] sm:mx-auto " +
         "animate-sheet-up overflow-y-auto overscroll-contain rounded-[1.75rem] bg-sky-soft p-0 text-ink " +
         "shadow-[0_24px_60px_-20px_rgb(17_18_61/0.55)] ring-1 ring-white/60 backdrop:bg-ink/45 open:flex open:flex-col lg:hidden"
       }
@@ -101,13 +101,13 @@ export function MoreSheet({ open, onClose, companyLinks, serviceGroups, legalLin
           </div>
         </div>
 
-        <div className="space-y-6 px-4 pt-4 pb-5">
+        <div className="space-y-4 px-3.5 pt-3.5 pb-4">
           {/* One compact contact block */}
           <div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <a
                 href={phone.href}
-                className="flex min-h-16 flex-col justify-center rounded-2xl bg-brand px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgb(46_47_146/0.9)] transition-colors duration-150 hover:bg-brand-800 active:bg-brand-900"
+                className="flex min-h-14 flex-col justify-center rounded-xl bg-brand px-3.5 py-2.5 text-white shadow-[0_8px_20px_-12px_rgb(46_47_146/0.9)] transition-colors duration-150 hover:bg-brand-800 active:bg-brand-900"
               >
                 <span className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                   <Phone aria-hidden="true" size={17} /> Ring
@@ -116,7 +116,7 @@ export function MoreSheet({ open, onClose, companyLinks, serviceGroups, legalLin
               </a>
               <a
                 href={email.href}
-                className="flex min-h-16 min-w-0 flex-col justify-center rounded-2xl bg-white px-4 py-3 text-brand ring-1 ring-brand-200 transition-colors duration-150 hover:bg-brand-50 active:bg-brand-100"
+                className="flex min-h-14 min-w-0 flex-col justify-center rounded-xl bg-white px-3.5 py-2.5 text-brand ring-1 ring-brand-200 transition-colors duration-150 hover:bg-brand-50 active:bg-brand-100"
               >
                 <span className="flex items-center gap-2 text-[0.9375rem] font-semibold">
                   <Mail aria-hidden="true" size={17} /> Skriv
@@ -124,12 +124,12 @@ export function MoreSheet({ open, onClose, companyLinks, serviceGroups, legalLin
                 <span className="mt-0.5 truncate text-sm text-muted">{email.display}</span>
               </a>
             </div>
-            <p className="mt-2.5 flex items-center justify-center gap-2 text-sm text-muted">
+            <p className="mt-2 flex items-center justify-center gap-2 text-xs text-muted">
               <Clock aria-hidden="true" size={15} className="text-brand-500" /> {hours}
             </p>
           </div>
 
-          <nav aria-label="Flere sider" className="space-y-5">
+          <nav aria-label="Flere sider" className="space-y-3.5">
             <Section title="Virksomhed">
               {companyLinks.map((link) => (
                 <li key={link.href}>

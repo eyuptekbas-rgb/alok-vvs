@@ -37,9 +37,9 @@ export function Header() {
       </div>
 
       <header className="sticky top-0 z-50 hidden border-b border-line/80 bg-white/[0.97] lg:block">
-        {/* Logo sized for a readable tagline: 288 px wide (64 px high) on lg, 360 px (80 px) from xl. */}
+        {/* Keep the brand present without letting the logo crowd the navigation. */}
         <div className="container-page flex h-20 items-center justify-between gap-6 xl:h-24 xl:gap-8">
-          <Logo priority className="w-[288px] xl:w-[360px]" sizes="(min-width: 1280px) 360px, 288px" />
+          <Logo priority className="w-[232px] xl:w-[286px]" sizes="(min-width: 1280px) 286px, 232px" />
 
           <nav aria-label="Hovednavigation" className="flex items-center gap-0.5">
             <NavLinkItem href="/" label="Forside" />
