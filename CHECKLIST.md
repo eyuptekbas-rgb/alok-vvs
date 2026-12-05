@@ -8,7 +8,7 @@ Status: `[x]` færdig · `[ ]` mangler · `[~]` delvist / afventer
 - [x] Next.js + TypeScript (strict) + Tailwind v4, port 3005
 - [x] Centraliseret indhold i `src/content/` (virksomhed, 13 services, navigation, forside, medier)
 - [x] Sikkerhedsheadere, `.env.example`, `.gitignore`
-- [x] Kontakt-API overført (validering, honeypot, Origin-tjek, rate limit, Resend) + enhedstests
+- [x] Kontakt-API overført (validering, honeypot, Origin-tjek, rate limit) + enhedstests; afsendelse via Simply.com SMTP (se "Mail via Simply.com" nedenfor)
 - [x] Originalt logo overført (transparent PNG/WebP, uændret grafik)
 
 ## Fase 1 — Desktop-forside ✓ (godkendt af ejeren)
@@ -70,11 +70,11 @@ Målt 2026-12-03 på udviklerens Windows-maskine (15,6 GB RAM, 0,7–1,7 GB fri 
 - [ ] **Kræver den faktiske hosting**: rigtig Redis (Upstash el.lign.) — atomisk EVAL og TTL; at `x-vercel-forwarded-for`/`x-real-ip` sættes af platformen og ikke kan forfalskes; at origin ikke kan nås direkte uden om platformen. Bemærk: det globale loft (50/min) betyder, at et angreb fra mange IP'er midlertidigt kan lukke formularen (bevidst valg: fail-closed frem for spam)
 
 ### Formularer og sikkerhed
-- [x] Fast modtager `kontakt@alokvvs.dk`, Reply-To = valideret kundemail, afsender `Alok VVS <noreply@alokvvs.dk>` uændret; alle 16 formularer → `/api/contact` uden modtagerfelt
+- [x] Fast modtager `kontakt@alokvvs.dk`, Reply-To = valideret kundemail, afsender `Alok VVS <CONTACT_EMAIL>` (= `kontakt@alokvvs.dk`, opdateret 2026-12-04); alle 16 formularer → `/api/contact` uden modtagerfelt
 - [x] Feltlængder (navn 200, email 254, telefon 50, service 200, besked 5000), maks. 24 KB body (413), JSON-krav (415), Origin + Sec-Fetch-Site (403), honeypot, HTML-escaping af alle 5 specialtegn, CR/LF afvist (ingen header-injektion), forståelige danske fejlbeskeder
 - [x] MOCK_EMAIL: produktionsbuild med `MOCK_EMAIL=true` svarede **503** (ingen falsk succes) — testet live
 - [x] Ingen `console`-logning i `src/`; ingen `process.env` i klientkomponenter; 0 fund af hemmelige værdier i 46 klientfiler + 49 prerenderede sider; ingen Set-Cookie på sider/API
-- [ ] Levering til indbakken er **ikke** verificeret (kræver produktionsnøgle + verificeret Resend-domæne + én rigtig testmail)
+- [ ] Levering til indbakken er **ikke** verificeret (kræver SMTP-variabler i Vercel + én rigtig testmail fra Preview/Production)
 
 ### Sider, tilgængelighed, ydelse
 - [x] `site-check.mjs`: 21 sider × 390/430/768/1280/1440 (105) — status, én h1, ingen overflow, nav, ingen konsolfejl, canonical, unikke titler/descriptions, JSON-LD, 21 interne links; axe WCAG 2.2 AA 0 fejl (390 + 1440)
@@ -96,13 +96,12 @@ Målt 2026-12-03 på udviklerens Windows-maskine (15,6 GB RAM, 0,7–1,7 GB fri 
 - [ ] Google Business Profile (ejeren) — samme navn, telefon og område som sitet
 
 ## Lanceringsforberedelse (2026-12-03) — se `LANCERINGSPLAN.md`
-Kun læsende undersøgelse; intet ændret i DNS, GitHub, Vercel eller Resend.
+Kun læsende undersøgelse; intet ændret i DNS, GitHub eller Vercel.
 - [x] DNS: navneservere hos one.com; web peger på one.com og svarer 503; MX hos one.com; **ingen SPF/DKIM/DMARC**
 - [x] Vercel: projekt `alok-vvs` findes med `alokvvs.dk` + `www` tilknyttet, men "not configured properly" (DNS peger ikke på Vercel); 4 gamle deployments
 - [x] GitHub: ingen remote, `gh` ikke installeret
-- [x] Resend: nøglen i `.env.local` er **ugyldig** (API: "API key is invalid") — ny nøgle kræves til produktion
 - [x] Lokal server: den gentagne "lukning" stopper kun Claude Codes baggrunds-shell ved hukommelsespres; Next-serveren kan overleve som forældreløs proces. Vejledning til separat terminal i rapporten
-- [x] Genkontrolleret læsende 2026-12-03 kl. 22:20: DNS uændret (one.com; A + **AAAA** for `@` og `www` skal fjernes ved skift; MX bevares; ingen SPF/DKIM/DMARC), Vercel-domæne stadig "not configured properly", alokvvs.dk svarer 503, Git uændret (ingen remote, ingen nye commits), `gh` ikke installeret. Resend ikke genkontrolleret (nøglen læses ikke)
+- [x] Genkontrolleret læsende 2026-12-03 kl. 22:20: DNS uændret (one.com; A + **AAAA** for `@` og `www` skal fjernes ved skift; MX bevares; ingen SPF/DKIM/DMARC), Vercel-domæne stadig "not configured properly", alokvvs.dk svarer 503, Git uændret (ingen remote, ingen nye commits), `gh` ikke installeret.
 - [x] Trinvis lanceringsrækkefølge (11 trin) tilføjet i `LANCERINGSPLAN.md` afsnit 8
 - [ ] Ejerens beslutninger B1–B8 (`LANCERINGSPLAN.md` afsnit 7) — navn, CVR og adresse er nu bekræftet
 
@@ -176,11 +175,22 @@ Navn bevaret: **Alok VVS**. CVR **46491130** (bekræftet af ejeren). Adresse **t
 - [x] Ny regressionstest: ingen gentagne servicelinks på forsiden, alle 13 linket
 - [x] Lint 0 · TypeScript 0 · 107/107 · build OK (31 sider) · browser-suite 8/8 (regression 28/28, site-check 0 problemer, interaktion 12/12, mobil-interaktion 28/28, modtager 16/16, a11y 0, forside axe 0)
 
+## Mail via Simply.com (SMTP) — 2026-12-04, godkendt af ejeren, kun lokalt
+- [x] Resend fjernet helt (pakke, kode, miljøvariabel, tests og dokumentation); erstattet af Nodemailer over godkendt SMTP mod domænets egen Simply.com-konto (ejeren rettede samme dag udbyderen fra one.com til Simply.com)
+- [x] `kontakt@alokvvs.dk` er både login, afsender og modtager (`SMTP_USER` = `CONTACT_EMAIL`, ellers 503); Reply-To = valideret kundemail som adresseobjekt
+- [x] Kun port 587 med påkrævet STARTTLS (`requireTLS`; serveren tilbyder AUTH før kryptering), TLS ≥ 1.2, certifikat verificeres; tidsgrænser, ingen pool, ingen logning
+- [x] Kontrolleret læsende: `smtp.simply.com:587` tilbyder STARTTLS (TLS 1.3, certifikat `*.simply.com` godkendt) — intet login udført
+- [ ] **Afklar:** offentlig DNS (2026-12-04) viser stadig navneservere og MX hos one.com — mail til `kontakt@alokvvs.dk` leveres dermed til one.com, ikke Simply.com, indtil MX flyttes
+- [ ] **Afklar med Simply.com:** `smtp.simply.com` svarer "No automated mails or mass-mailing activities allowed", og `websmtp.simply.com` må kun bruges fra Simply.com's egne webservere — skriftlig bekræftelse på, at kontaktformularens mails fra Vercel er tilladt
+- [x] Privatlivspolitik: e-mailudbyder ændret fra Resend (USA) til Simply.com (godkendt af ejeren)
+- [x] Validering, honeypot, størrelsesgrænse, Origin-tjek, rate limit og fail-closed uændret; tests sender aldrig rigtig mail
+- [ ] Rigtig levering fra Vercel til indbakken er **ikke** testet (kræver SMTP-variabler i Vercel og tilladelse)
+
 ## Fase 5 — Lancering (kræver ejerens godkendelse)
-- [ ] Produktionsmiljøvariabler: `RESEND_API_KEY`, `CONTACT_ORIGIN=https://alokvvs.dk`, `RATE_LIMIT_REDIS_REST_URL`/`_TOKEN`, `CONTACT_TRUSTED_IP_HEADER`, `NEXT_PUBLIC_SITE_URL`; **`MOCK_EMAIL` må ikke være sat** (ellers 503)
+- [ ] Produktionsmiljøvariabler: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (Sensitive), `CONTACT_EMAIL`, `CONTACT_ORIGIN=https://alokvvs.dk`, `RATE_LIMIT_REDIS_REST_URL`/`_TOKEN`, `CONTACT_TRUSTED_IP_HEADER`, `NEXT_PUBLIC_SITE_URL`; **`MOCK_EMAIL` må ikke være sat** (ellers 503)
 - [ ] Git-repo/GitHub og hostingprojekt oprettes (findes ikke i dag)
 - [ ] Efter deployment: PageSpeed Insights, én rigtig testmail til indbakken, test på fysisk iPhone/Android
-- [ ] Resend-domæne verificeret
+- [ ] SPF/DKIM/DMARC for Simply.com — officielle værdier fra Simply.com bekræftes først; ændres kun med tilladelse
 - [ ] Deployment (IKKE uden tilladelse)
 - [ ] Admin-panel (først efter godkendt offentligt site)
 

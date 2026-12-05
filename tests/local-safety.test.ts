@@ -25,7 +25,7 @@ for (const [mode, mock, expected] of [
   });
 }
 
-const valid = { CONTACT_ORIGIN: "https://alokvvs.dk", RESEND_API_KEY: "test-only", RATE_LIMIT_REDIS_REST_URL: "https://redis.example.invalid", RATE_LIMIT_REDIS_REST_TOKEN: "test-token", CONTACT_TRUSTED_IP_HEADER: "x-real-ip" };
+const valid = { CONTACT_ORIGIN: "https://alokvvs.dk", SMTP_HOST: "smtp.simply.com", SMTP_PORT: "587", SMTP_USER: "kontakt@alokvvs.dk", SMTP_PASSWORD: "test-only", CONTACT_EMAIL: "kontakt@alokvvs.dk", RATE_LIMIT_REDIS_REST_URL: "https://redis.example.invalid", RATE_LIMIT_REDIS_REST_TOKEN: "test-token", CONTACT_TRUSTED_IP_HEADER: "x-real-ip" };
 test("preflight rejects settings the live handler cannot match exactly", () => {
   for (const change of [
     { CONTACT_ORIGIN: " https://alokvvs.dk " },
@@ -39,6 +39,7 @@ test("preflight never echoes even a malformed public setting", () => {
   const output = JSON.stringify(checkProductionConfig({ ...valid, CONTACT_ORIGIN: "https://sensitive-marker.example/", NEXT_PUBLIC_SITE_URL: "https://other.example" }));
   assert.ok(!output.includes("sensitive-marker"));
   assert.ok(!output.includes("test-token"));
+  assert.ok(!output.includes("test-only"));
 });
 test("confirmed CVR is an identifier without inventing VAT registration", () => {
   const data = localBusinessJsonLd();

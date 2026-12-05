@@ -4,7 +4,11 @@ import { checkProductionConfig } from "../src/lib/contact/production-config";
 
 const VALID: Record<string, string> = {
   CONTACT_ORIGIN: "https://alokvvs.dk",
-  RESEND_API_KEY: "re_test_key",
+  SMTP_HOST: "smtp.simply.com",
+  SMTP_PORT: "587",
+  SMTP_USER: "kontakt@alokvvs.dk",
+  SMTP_PASSWORD: "test-only-secret-marker",
+  CONTACT_EMAIL: "kontakt@alokvvs.dk",
   RATE_LIMIT_REDIS_REST_URL: "https://redis.example.com",
   RATE_LIMIT_REDIS_REST_TOKEN: "tok_abc",
   CONTACT_TRUSTED_IP_HEADER: "x-vercel-forwarded-for",
@@ -126,18 +130,52 @@ test("NEXT_PUBLIC_SITE_URL that differs from CONTACT_ORIGIN fails", () => {
   );
 });
 
-// --- RESEND_API_KEY ---
+// --- SMTP (Simply.com) ---
 
-test("RESEND_API_KEY absent fails", () => {
-  assert.ok(failedVars(withChanges({ RESEND_API_KEY: undefined })).includes("RESEND_API_KEY"));
+for (const variable of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "CONTACT_EMAIL"]) {
+  test(`${variable} absent fails`, () => {
+    assert.ok(failedVars(withChanges({ [variable]: undefined })).includes(variable));
+  });
+  test(`${variable} empty string fails`, () => {
+    assert.ok(failedVars(withChanges({ [variable]: "" })).includes(variable));
+  });
+}
+
+test("SMTP_PASSWORD whitespace-only fails", () => {
+  assert.ok(failedVars(withChanges({ SMTP_PASSWORD: "   " })).includes("SMTP_PASSWORD"));
 });
 
-test("RESEND_API_KEY empty string fails", () => {
-  assert.ok(failedVars(withChanges({ RESEND_API_KEY: "" })).includes("RESEND_API_KEY"));
+for (const port of ["465", "25", "2525", " 587", "587 ", "abc"]) {
+  test(`SMTP_PORT ${JSON.stringify(port)} fails (only 587 with STARTTLS)`, () => {
+    assert.ok(failedVars(withChanges({ SMTP_PORT: port })).includes("SMTP_PORT"));
+  });
+}
+
+for (const host of ["smtp://smtp.simply.com", "smtp.simply.com:587", "smtp.simply.com/", " smtp.simply.com", "smtp simply.com", "localhost"]) {
+  test(`SMTP_HOST ${JSON.stringify(host)} fails`, () => {
+    assert.ok(failedVars(withChanges({ SMTP_HOST: host })).includes("SMTP_HOST"));
+  });
+}
+
+test("CONTACT_EMAIL must equal SMTP_USER (sender is the authenticated mailbox)", () => {
+  assert.ok(failedVars(withChanges({ CONTACT_EMAIL: "andet@alokvvs.dk" })).includes("CONTACT_EMAIL"));
 });
 
-test("RESEND_API_KEY whitespace-only fails", () => {
-  assert.ok(failedVars(withChanges({ RESEND_API_KEY: "   " })).includes("RESEND_API_KEY"));
+test("CONTACT_EMAIL comparison with SMTP_USER ignores letter case", () => {
+  assert.equal(checkProductionConfig(withChanges({ CONTACT_EMAIL: "Kontakt@AlokVVS.dk" })).ok, true);
+});
+
+for (const value of ["kontakt@alokvvs.dk,x@example.invalid", "Alok <kontakt@alokvvs.dk>", "kontakt@alokvvs", "kontakt @alokvvs.dk"]) {
+  test(`CONTACT_EMAIL and SMTP_USER reject ${JSON.stringify(value)}`, () => {
+    const vars = failedVars(withChanges({ CONTACT_EMAIL: value, SMTP_USER: value }));
+    assert.ok(vars.includes("CONTACT_EMAIL") && vars.includes("SMTP_USER"));
+  });
+}
+
+test("SMTP problem descriptions never contain the password", () => {
+  const env = withChanges({ SMTP_PORT: "25", CONTACT_EMAIL: "andet@alokvvs.dk", SMTP_HOST: "bad host" });
+  const output = JSON.stringify(checkProductionConfig(env));
+  assert.ok(!output.includes("test-only-secret-marker"));
 });
 
 // --- RATE_LIMIT_REDIS_REST_URL ---
@@ -204,7 +242,7 @@ test("multiple missing vars all reported in one call", () => {
   assert.equal(result.ok, false);
   const vars = result.problems.map((p) => p.variable);
   assert.ok(vars.includes("CONTACT_ORIGIN"), "CONTACT_ORIGIN missing");
-  assert.ok(vars.includes("RESEND_API_KEY"), "RESEND_API_KEY missing");
+  for (const v of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "CONTACT_EMAIL"]) assert.ok(vars.includes(v), v + " missing");
   assert.ok(vars.includes("RATE_LIMIT_REDIS_REST_URL"), "URL missing");
   assert.ok(vars.includes("RATE_LIMIT_REDIS_REST_TOKEN"), "TOKEN missing");
   assert.ok(vars.includes("CONTACT_TRUSTED_IP_HEADER"), "HEADER missing");

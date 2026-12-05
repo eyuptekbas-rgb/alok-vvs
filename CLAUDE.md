@@ -42,7 +42,7 @@ Rapportér altid til ejeren **på dansk**.
 - Browsertests: `tests/browser/site-check.mjs` (alle sider × 5 bredder), `interaction-check.mjs` (tastatur, formularer, navigation), `mobile-audit.mjs` (390/430/768), `mobile-interaction-check.mjs` ("Mere"-panel, formularer på mobil), `recipient-check.mjs` (alle formularer → `/api/contact`). `a11y-check.mjs` (fokus, labels, reduceret bevægelse). Det er browseremulering, ikke fysiske telefoner. Kør krævende tests sekventielt (maskinen har begrænset hukommelse) og kun én V2-server ad gangen.
 - Rate limit i dev er ét fælles fast 60 s-vindue (på `globalThis`). Tests må ikke antage, at andre trins anmodninger ligger i samme vindue — synkronisér på serverens `Retry-After`. Kræver dev-server på 3005 med `MOCK_EMAIL=true`.
 - `src/components/forms/` — formularer (klient) mod `/api/contact`.
-- `src/lib/contact/` — server-side validering, rate limiting og Resend-afsendelse (overført fra det gamle projekt og testet).
+- `src/lib/contact/` — server-side validering, rate limiting og SMTP-afsendelse via domænets Simply.com-mailkonto (`smtp.simply.com`) med Nodemailer (`smtp.ts`: kun port 587 med påkrævet STARTTLS; `CONTACT_EMAIL` = `SMTP_USER` er både afsender og modtager). Tests sender aldrig rigtig mail.
 - `src/lib/seo/` — metadata-hjælper og strukturerede data (JSON-LD).
 - `public/images/` — optimerede billeder (AVIF/WebP via `next/image`). Kildefiler genereres med `npm run images`.
 

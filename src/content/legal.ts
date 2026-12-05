@@ -4,6 +4,8 @@
  * agreement with the owner.
  *
  * The owner-confirmed CVR was added to the controller identity on 2026-12-03.
+ * 2026-12-04 (approved by the owner): the e-mail provider in "Videregivelse til tredjepart"
+ * changed from Resend to the domain's own mail provider (Simply.com, corrected by the owner the same day).
  * Other legal terms remain unchanged pending the owner's review.
  * Inline rich text is kept as simple segments so a future CMS can store it.
  */
@@ -76,9 +78,9 @@ export const legal: Record<LegalDocument["slug"], LegalDocument> = {
         heading: "Videregivelse til tredjepart",
         paragraphs: [
           [
-            "Kontaktformularen anvender ",
-            { strong: "Resend (Plus Five Five, Inc., USA)" },
-            " til e-mailafsendelse. Navn, kontaktoplysninger, valgt service og besked sendes til Resend og derefter til vores e-mailindbakke.",
+            "Kontaktformularen sender din henvendelse som e-mail via vores e-mailudbyder ",
+            { strong: "Simply.com" },
+            " til vores indbakke. Navn, kontaktoplysninger, valgt service og besked indgår i e-mailen.",
           ],
         ],
       },

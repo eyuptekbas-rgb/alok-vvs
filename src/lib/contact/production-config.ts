@@ -7,6 +7,8 @@
 // Usage from a script:  tsx scripts/check-production.mjs
 // Usage in tests:       import { checkProductionConfig } from "./production-config"
 
+import { readSmtpConfig } from "./smtp";
+
 export type ConfigProblem = {
   variable: string;
   description: string;
@@ -21,7 +23,7 @@ export type ConfigResult = {
 
 const NOTE =
   "Konfigurationen ser korrekt ud. Det verificerer variable- og formatregler, " +
-  "ikke at Resend-nøglen virker, at Redis er tilgængeligt, eller at HTTPS-certifikater er gyldige.";
+  "ikke at SMTP-login hos Simply.com virker, at Redis er tilgængeligt, eller at HTTPS-certifikater er gyldige.";
 
 // Same normalisation as the handler: trim + lowercase.
 function normaliseMockEmail(raw: string | undefined): string {
@@ -130,9 +132,11 @@ export function checkProductionConfig(env: Record<string, string | undefined>): 
     }
   }
 
-  // 4. RESEND_API_KEY must be present and non-empty.
-  if (!env.RESEND_API_KEY || !env.RESEND_API_KEY.trim()) {
-    fail("RESEND_API_KEY", "Er tom eller mangler. Påkrævet for maillevering i produktion.");
+  // 4. SMTP (Simply.com): host, port 587, user, password and CONTACT_EMAIL (= SMTP_USER).
+  //    Same rules as the live handler, so the preflight cannot pass a config the handler rejects.
+  const smtp = readSmtpConfig(env);
+  if (!smtp.ok) {
+    for (const p of smtp.problems) fail(p.variable, p.description);
   }
 
   // 5. RATE_LIMIT_REDIS_REST_URL: valid HTTPS, no credentials in URL.

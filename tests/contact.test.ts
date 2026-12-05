@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createContactHandler, MAX_BODY_BYTES, type ContactMail } from "../src/lib/contact/handler";
 
+// Fake SMTP settings: the handler only reads them. Delivery is always the injected mock below,
+// so no test ever opens an SMTP connection or sends a real email.
+const SMTP = { SMTP_HOST: "smtp.test.invalid", SMTP_PORT: "587", SMTP_USER: "kontakt@alokvvs.dk", SMTP_PASSWORD: "test-only-not-a-real-password", CONTACT_EMAIL: "kontakt@alokvvs.dk" };
+
 const valid = { name: "Audit Test", email: "audit@example.invalid", phone: "+45 12345678", service: "Varmepumpe", message: "Test only", type: "contact", website: "" };
 function request(body: unknown = valid, headers: Record<string, string> = {}) {
   return new Request("https://alokvvs.dk/api/contact", {
@@ -12,7 +16,7 @@ function request(body: unknown = valid, headers: Record<string, string> = {}) {
 function setup(env: Record<string, string | undefined> = {}) {
   const deliveries: ContactMail[] = [];
   const handler = createContactHandler({
-    env: { NODE_ENV: "test", RESEND_API_KEY: "test-only-not-a-real-key", ...env },
+    env: { NODE_ENV: "test", ...SMTP, ...env },
     rateLimit: async () => ({ allowed: true, retryAfter: 60 }),
     sendMail: async (mail) => { deliveries.push(mail); },
   });
@@ -114,11 +118,29 @@ test("production needs an explicit HTTPS origin", async () => {
     assert.equal(deliveries.length, 0);
   }
 });
-test("missing email credentials returns 503", async () => {
-  const { handler, deliveries } = setup({ RESEND_API_KEY: undefined });
-  assert.equal((await handler(request())).status, 503);
-  assert.equal(deliveries.length, 0);
-});
+for (const variable of Object.keys(SMTP)) {
+  test(`missing ${variable} returns 503 without delivery`, async () => {
+    const { handler, deliveries } = setup({ [variable]: undefined });
+    assert.equal((await handler(request())).status, 503);
+    assert.equal(deliveries.length, 0);
+  });
+}
+for (const [label, change] of Object.entries({
+  "port 465": { SMTP_PORT: "465" },
+  "port 25": { SMTP_PORT: "25" },
+  "CONTACT_EMAIL differs from SMTP_USER": { CONTACT_EMAIL: "andet@alokvvs.dk" },
+  "CONTACT_EMAIL with a second address": { CONTACT_EMAIL: "kontakt@alokvvs.dk,x@example.invalid" },
+  "SMTP_HOST with scheme": { SMTP_HOST: "smtp://smtp.simply.com" },
+  "whitespace-only password": { SMTP_PASSWORD: "   " },
+})) {
+  test(`invalid SMTP setting (${label}) returns 503 without delivery`, async () => {
+    const { handler, deliveries } = setup(change);
+    const response = await handler(request());
+    assert.equal(response.status, 503);
+    assert.equal(deliveries.length, 0);
+    assert.ok(!(await response.text()).includes("test-only-not-a-real-password"));
+  });
+}
 test("rate limit returns 429 and Retry-After without delivery", async () => {
   const handler = createContactHandler({ env: {}, rateLimit: async () => ({ allowed: false, retryAfter: 42 }), sendMail: async () => assert.fail("must not deliver") });
   const response = await handler(request());
@@ -130,13 +152,13 @@ test("rate store failure fails closed", async () => {
   assert.equal((await handler(request())).status, 503);
 });
 test("provider failures return a safe error", async () => {
-  const handler = createContactHandler({ env: { RESEND_API_KEY: "dummy" }, rateLimit: async () => ({ allowed: true, retryAfter: 60 }), sendMail: async () => { throw new Error("sensitive-provider-data"); } });
+  const handler = createContactHandler({ env: SMTP, rateLimit: async () => ({ allowed: true, retryAfter: 60 }), sendMail: async () => { throw new Error("sensitive-provider-data"); } });
   const response = await handler(request());
   assert.equal(response.status, 502);
   assert.ok(!(await response.text()).includes("sensitive-provider-data"));
 });
 
-// Recipient is fixed on the server: nothing in the request body can change it.
+// Sender and recipient come only from CONTACT_EMAIL on the server: nothing in the request body can change them.
 test("recipient and sender cannot be overridden from the request body", async () => {
   const { handler, deliveries } = setup({ NODE_ENV: "production", CONTACT_ORIGIN: "https://alokvvs.dk", MOCK_EMAIL: "false" });
   const tampered = { ...valid, to: "attacker@example.com", cc: "x@example.com", bcc: "y@example.com", recipient: "z@example.com", replyTo: "fake@example.com", from: "fake@example.com" };
@@ -144,7 +166,7 @@ test("recipient and sender cannot be overridden from the request body", async ()
   assert.equal(response.status, 200);
   assert.equal(deliveries.length, 1);
   assert.equal(deliveries[0].to, "kontakt@alokvvs.dk");
-  assert.equal(deliveries[0].from, "Alok VVS <noreply@alokvvs.dk>");
+  assert.equal(deliveries[0].from, "Alok VVS <kontakt@alokvvs.dk>");
   assert.equal(deliveries[0].replyTo, valid.email);
   assert.deepEqual(Object.keys(deliveries[0]).sort(), ["from", "html", "replyTo", "subject", "text", "to"]);
 });

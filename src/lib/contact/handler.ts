@@ -1,5 +1,6 @@
 import { services } from "../../content/services";
 import { escapeHtml } from "./escape-html";
+import { readSmtpConfig } from "./smtp";
 
 export const MAX_BODY_BYTES = 24 * 1024;
 export type RateResult = { allowed: boolean; retryAfter: number };
@@ -131,7 +132,10 @@ export function createContactHandler({ env, rateLimit, sendMail }: Dependencies)
       const data = validate(await readBody(request));
       if (!data) return json({ success: true });
       if (mock) return json({ success: true }); // No personal information in logs.
-      if (!env.RESEND_API_KEY) return json({ error: "Kontaktformularen er midlertidigt utilgængelig." }, 503);
+      // SMTP settings come only from the server environment; incomplete settings fail closed.
+      const smtp = readSmtpConfig(env);
+      if (!smtp.ok) return json({ error: "Kontaktformularen er midlertidigt utilgængelig." }, 503);
+      const { contactEmail } = smtp.config;
 
       const formType = data.type === "quote" ? "Tilbudsforespørgsel" : "Kontaktformular";
       const rows = [
@@ -139,7 +143,7 @@ export function createContactHandler({ env, rateLimit, sendMail }: Dependencies)
         ["Service", data.service || "Ikke angivet"], ["Besked", data.message || "Ingen besked"],
       ];
       await sendMail({
-        from: "Alok VVS <noreply@alokvvs.dk>", to: "kontakt@alokvvs.dk", replyTo: data.email,
+        from: `Alok VVS <${contactEmail}>`, to: contactEmail, replyTo: data.email,
         subject: `${formType}: ${data.name}`,
         html: `<h2>${formType}</h2>${rows.map(([label, value]) => `<p><strong>${label}:</strong> ${escapeHtml(value).replace(/\n/g, "<br>")}</p>`).join("")}`,
         text: `${formType}\n${rows.map(([label, value]) => `${label}: ${value}`).join("\n")}`,

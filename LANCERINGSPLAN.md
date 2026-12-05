@@ -1,8 +1,8 @@
 # Lanceringsplan — ALOK VVS v2
 
 Udarbejdet 2026-12-03 efter fase 4. **Intet i denne plan er udført.** Alle trin kræver ejerens godkendelse.
-Undersøgt læsende: offentlig DNS, svar fra alokvvs.dk, Vercel-CLI (projekter, domæner, deployments) og Resend-API'et (én læsende forespørgsel kl. ca. 20:44). Ingen ændringer i DNS, GitHub, Vercel eller Resend.
-**Genkontrolleret 2026-12-03 kl. 22:20** (læsende): DNS, Vercel-domæne/projekt, live-svar, Git og lokal server — uændret i forhold til tabellen nedenfor. Resend blev **ikke** genkontrolleret (ville kræve læsning af nøglen).
+Undersøgt læsende: offentlig DNS, svar fra alokvvs.dk, Vercel-CLI (projekter, domæner, deployments). Ingen ændringer i DNS, GitHub eller Vercel.
+**Genkontrolleret 2026-12-03 kl. 22:20** (læsende): DNS, Vercel-domæne/projekt, live-svar, Git og lokal server — uændret i forhold til tabellen nedenfor.
 
 Virksomhedsidentitet på sitet (bekræftet af ejeren 2026-12-03): **Alok VVS**, **CVR 46491130**, **Lækrogen 66, 2620 Albertslund**. Formularmodtager: **kontakt@alokvvs.dk** (fast på serveren).
 
@@ -14,10 +14,10 @@ Virksomhedsidentitet på sitet (bekræftet af ejeren 2026-12-03): **Alok VVS**, 
 | Web i dag | `alokvvs.dk` og `www.alokvvs.dk` peger på one.com — **A** 46.30.213.104 og **AAAA** 2a02:2350:5:10b:8042:2f2b:5e3f:2771 — og svarer **HTTP 503** (Apache) — intet live site |
 | TLS | Let's Encrypt-certifikat `*.alokvvs.dk` hos one.com, udløber 19. jan. 2027 |
 | Mail ind | MX → one.com (`mx1–mx4.pub.mailpod10-cph3.one.com`) — `kontakt@alokvvs.dk` modtages hos one.com |
-| SPF / DKIM / DMARC | **Ingen** TXT-poster på domænet; ingen `_dmarc`, ingen `resend._domainkey`, ingen `send.`-poster |
+| SPF / DKIM / DMARC | **Ingen** TXT-poster på domænet; ingen `_dmarc` |
 | Vercel | CLI logget ind. Projekt **`alok-vvs`** findes (oprettet 16. maj 2026, Next.js, Node 24). Domænerne `alokvvs.dk` + `www.alokvvs.dk` er tilknyttet projektet, men Vercel melder **"not configured properly"** (DNS peger ikke på Vercel). 4 gamle deployments fra 201 dage siden (CLI, ikke Git). Projektets miljøvariabler er ikke undersøgt (kræver at mappen linkes — ikke gjort) |
 | Git / GitHub | Branch `v2-rebuild`, 1 commit (klonet historik), **ingen remote**, ingen nye commits; arbejdstræet har 31 staged sletninger (gamle filer), 15 utrackede og 1 ændret (`.gitignore`). `gh` er ikke installeret; ingen `.github`/`.vercel`/`vercel.json` i projektet |
-| Resend | Nøglen i `.env.local` afvises: **"API key is invalid"**. Domænestatus i Resend kunne derfor ikke læses |
+| Udgående mail | Simply.com: `smtp.simply.com:587` tilbyder STARTTLS (TLS 1.3, certifikat `*.simply.com`); kontrolleret 2026-12-04 uden login. MX peger dog stadig på one.com (rækken "Mail ind") |
 | Redis | Ingen konfiguration fundet lokalt. Ukendt om der findes en Upstash-/Redis-integration i Vercel-kontoen |
 
 ## 1. Hosting og domæne
@@ -27,7 +27,8 @@ Anbefaling: genbrug Vercel-projektet `alok-vvs` (domænet er allerede tilknyttet
 1. Udrulningsmåde — **beslutning B2**:
    - a) GitHub-repo (privat) forbundet til Vercel → automatisk deployment ved push (kræver repo + første commit), eller
    - b) Vercel CLI-deployment fra denne mappe (som det gamle site).
-2. Vælg primært værtsnavn — **beslutning B3**. Koden bruger `https://alokvvs.dk` (canonical, sitemap, JSON-LD). Anbefaling: `alokvvs.dk` primær, `www.alokvvs.dk` → 308-omdirigering til `alokvvs.dk` i Vercel. **Vigtigt:** formularen accepterer kun den Origin, der står i `CONTACT_ORIGIN`; uden omdirigering ville formularer på `www` blive afvist (403).
+2. Primært værtsnavn — **beslutning B3: besluttet 2026-12-05**: `alokvvs.dk` er primær (canonical, sitemap, JSON-LD), `www.alokvvs.dk` → 308-omdirigering til `alokvvs.dk` i Vercel, og `CONTACT_ORIGIN=https://alokvvs.dk`. **Vigtigt:** formularen accepterer kun den Origin, der står i `CONTACT_ORIGIN`; uden omdirigering ville formularer på `www` blive afvist (403).
+   - Fund 2026-12-05: Vercel omdirigerede omvendt (`alokvvs.dk` → 307 → `www`), og live-formularen svarede 403 for både `https://alokvvs.dk` og `https://www.alokvvs.dk` som Origin. Produktion kørte desuden commit `506060e` (Resend-versionen). DNS: navneservere hos Simply.com, `alokvvs.dk` A → Vercel, `www` CNAME → Vercel, MX → `mx.simply.com`.
 3. Sæt miljøvariabler (afsnit 4) i Vercel **før** første produktionsdeployment. Kontrollér formatet lokalt med `npm run check:production` i en shell, hvor variablerne er sat (scriptet viser kun navne og problemer, aldrig værdier, og kalder ingen tjenester).
 4. Deploy til **Preview** først og kontrollér (sider, 404, headere). Forms på Preview vil svare 503/403 (fail-closed, korrekt — Preview har en anden Origin).
 5. DNS hos one.com (ejeren/den der har adgang) — **først når Preview er godkendt**:
@@ -39,6 +40,14 @@ Anbefaling: genbrug Vercel-projektet `alok-vvs` (domænet er allerede tilknyttet
 6. Vercel udsteder certifikat automatisk, når DNS peger rigtigt. HSTS kontrolleres derefter (`curl -I`).
 7. Webhotellet hos one.com bruges ikke længere til web (mail bevares) — **beslutning B4**: skal web-delen opsiges/slukkes?
 
+## Status 2026-12-05 (Vercel, udført efter ejerens godkendelse)
+
+- Domæner: `www.alokvvs.dk` → 308 → `alokvvs.dk`; `alokvvs.dk` har ingen omdirigering (B3).
+- Produktionsvariabler: `CONTACT_ORIGIN=https://alokvvs.dk` (pegede før på en `*.vercel.app`-adresse → 403), `SMTP_HOST=smtp.simply.com` og `SMTP_USER=kontakt@alokvvs.dk` rettet (var forkert indtastet), `RESEND_API_KEY` fjernet (nøglen bør også deaktiveres hos Resend).
+- Redis (B5): Upstash for Redis `alok-vvs-ratelimit`, plan **Free**, region `fra1` (Frankfurt), ingen auto-upgrade/Prod Pack, forbundet til Production. Integrationens egne variabler hedder `UPSTASH_RL_*`; værdierne er kopieret til `RATE_LIMIT_REDIS_REST_URL`/`_TOKEN` (Secret). `CONTACT_TRUSTED_IP_HEADER=x-vercel-forwarded-for` (Secret).
+- Kontrol: `check:production` OK mod de rigtige værdier; Redis accepterer rate-limit-scriptet (`EVAL`, testnøgler med 10 s TTL). Ingen mail sendt; SMTP-login ikke testet.
+- Efter deployment (ikke udført): JSON-anmodning med tom krop fra `https://alokvvs.dk` skal give **400** (Origin + Redis virker, ingen mail), ikke 403/503.
+
 ## 2. Begrænsning af henvendelser i produktion (Redis)
 
 Koden kræver i produktion en delt Redis med REST-API, der understøtter `EVAL` (Upstash er kompatibel). Uden den svarer formularen **503** (fail-closed) — det er korrekt, men betyder: **ingen henvendelser før Redis er sat op**.
@@ -49,26 +58,30 @@ Koden kræver i produktion en delt Redis med REST-API, der understøtter `EVAL` 
 4. Verificér efter deployment (ikke udført — kræver hosting): 6 henvendelser fra samme IP inden for et minut → den 6. får 429; efter 60 s igen tilladt; nøgler i Redis har TTL; at header'en sættes af Vercel.
 5. Bemærk: globalt loft 50/min → et angreb fra mange IP'er kan midlertidigt lukke formularen (bevidst fail-closed). Vercel Firewall kan supplere senere (valgfrit).
 
-## 3. Resend og afsenderdomæne
+## 3. Mail via Simply.com (SMTP)
 
-Afsender i koden: `Alok VVS <noreply@alokvvs.dk>` · Modtager (fast på serveren): `kontakt@alokvvs.dk` · Reply-To: kundens validerede email.
+Formularerne sender via domænets egen mailkonto hos Simply.com med Nodemailer (godkendt SMTP). Resend bruges ikke.
 
-1. Log ind i Resend-kontoen — **beslutning B6**: hvilken konto ejer domænet? Den lokale nøgle er ugyldig.
-2. Tilføj domænet `alokvvs.dk` i Resend (region **EU / eu-west-1** anbefales).
-3. Resend viser de præcise DNS-poster; typisk:
-   - DKIM: `TXT resend._domainkey.alokvvs.dk` (offentlig nøgle fra Resend)
-   - SPF/return-path: `MX send.alokvvs.dk → feedback-smtp.<region>.amazonses.com` og `TXT send.alokvvs.dk "v=spf1 include:amazonses.com ~all"`
-   - Anbefalet: `TXT _dmarc.alokvvs.dk "v=DMARC1; p=none;"` (start med overvågning)
-   - Påvirker ikke de eksisterende MX-poster for selve domænet.
-4. Tilføj posterne hos one.com, vent på "Verified" i Resend.
-5. Opret en **ny** API-nøgle med *Sending access* begrænset til `alokvvs.dk`; læg den kun i Vercel (Production). Den gamle nøgle i `.env.local` bør slettes/erstattes lokalt (den er ugyldig).
-6. Privatlivspolitikken nævner Resend (USA). Ved valg af EU-region bør teksten måske opdateres — **juridisk tekst ændres kun efter aftale** (se afsnit 6).
+Afsender: `Alok VVS <kontakt@alokvvs.dk>` · Modtager: `kontakt@alokvvs.dk` · Login: `kontakt@alokvvs.dk` · Reply-To: kundens validerede email. `CONTACT_EMAIL` skal være lig `SMTP_USER`, ellers svarer formularen 503.
+
+1. Server `smtp.simply.com`, **kun port 587 med STARTTLS**; brugernavn = den fulde mailadresse; login påkrævet (Simply.com: "Setting up email" og "Problems sending via smtp.simply.com"). Koden kræver kryptering (`requireTLS`), fordi serveren tilbyder login før kryptering; TLS ≥ 1.2, og certifikatet verificeres. Kontrolleret læsende 2026-12-04: STARTTLS virker (TLS 1.3, certifikat `*.simply.com`); intet login udført.
+2. `websmtp.simply.com` kan **ikke** bruges: ifølge Simply.com kun fra deres egne webservere, ikke "from servers located elsewhere".
+3. **Åbent punkt:** `smtp.simply.com` svarer "No automated mails or mass-mailing activities allowed". Få skriftlig bekræftelse fra Simply.com på, at kontaktformularens mails fra Vercel er tilladt, før lancering.
+4. **Åbent punkt:** offentlig DNS viser stadig MX hos one.com (afsnit 0). Postkassen hos Simply.com modtager først mail, når MX peger på Simply.com.
+5. Vercel blokerer kun port 25; 587 er åben. Forbindelsen fra Vercel til Simply.com verificeres i en Preview.
+6. Kodeordet (`SMTP_PASSWORD`) sættes af ejeren direkte i Vercel som **Sensitive** og lokalt i `.env.local` — aldrig i repo, chat eller logs. Lokalt skal `.env.local` altid have `MOCK_EMAIL=true`, ellers sender en lokal formular rigtig mail.
+7. SPF/DKIM/DMARC: Simply.com anbefaler dem; de præcise værdier hentes fra Simply.com, når DNS/MX er afklaret — **beslutning B6**.
+8. Redis-rate limit (afsnit 2) beskytter mod misbrug af postkassen.
 
 ## 4. Produktionsmiljøets indstillinger (kun navne og formål)
 
 | Variabel | Miljø | Hemmelig | Formål |
 |---|---|---|---|
-| `RESEND_API_KEY` | Production | **ja** | Afsendelse af formularmails via Resend |
+| `SMTP_HOST` | Production | nej | `smtp.simply.com` |
+| `SMTP_PORT` | Production | nej | `587` (eneste tilladte værdi; STARTTLS påkrævet) |
+| `SMTP_USER` | Production | nej | `kontakt@alokvvs.dk` (login) |
+| `SMTP_PASSWORD` | Production | **ja — Sensitive** | Kodeordet til mailkontoen; sættes kun af ejeren |
+| `CONTACT_EMAIL` | Production | nej | `kontakt@alokvvs.dk` — afsender og modtager; skal være lig `SMTP_USER` |
 | `CONTACT_ORIGIN` | Production | nej | Eneste tilladte Origin for formularen, skal være `https://` og matche det primære værtsnavn |
 | `NEXT_PUBLIC_SITE_URL` | Production (+ Preview) | nej | Canonical-URL'er, sitemap, robots og JSON-LD |
 | `RATE_LIMIT_REDIS_REST_URL` | Production | nej (men privat) | Redis REST-endpoint til den delte tæller |
@@ -81,14 +94,14 @@ Afsender i koden: `Alok VVS <noreply@alokvvs.dk>` · Modtager (fast på serveren
 
 ## 5. Verificering af rigtig levering (senere — ikke udført)
 
-Forudsætninger: domæne verificeret i Resend, ny nøgle, Redis og miljøvariabler sat, produktionsdeployment på `https://alokvvs.dk`.
+Forudsætninger: SMTP-variabler, Redis og øvrige miljøvariabler sat i Vercel, produktionsdeployment på `https://alokvvs.dk`.
 
 1. Ejeren sender **én** kontakt- og **én** tilbudsforespørgsel fra produktionssitet med en mailadresse, ejeren selv har adgang til, og tydelig testtekst.
-2. Kontrollér i indbakken `kontakt@alokvvs.dk` (one.com, også spam-mappen):
-   - Fra: `Alok VVS <noreply@alokvvs.dk>`; Til: `kontakt@alokvvs.dk`; emne "Kontaktformular: …"/"Tilbudsforespørgsel: …"
+2. Kontrollér i indbakken `kontakt@alokvvs.dk` (Simply.com, også spam-mappen):
+   - Fra: `Alok VVS <kontakt@alokvvs.dk>`; Til: `kontakt@alokvvs.dk`; emne "Kontaktformular: …"/"Tilbudsforespørgsel: …"
    - "Svar" går til den indtastede kundemail (Reply-To)
    - Mailens headere: `spf=pass`, `dkim=pass` (og `dmarc=pass`, hvis DMARC er sat)
-3. Kontrollér i Resend-loggen: status *Delivered*, ingen bounce.
+3. Kontrollér, at mailen ikke ligger i spam, og at der ikke er en fejlrapport (bounce) i `kontakt@alokvvs.dk`.
 4. Svar på testmailen og bekræft, at svaret når kundeadressen.
 5. Dokumentér resultat (tidspunkt, status) i `CHECKLIST.md`. Først derefter må "levering til indbakken" kaldes verificeret.
 
@@ -105,7 +118,7 @@ Efter min forståelse skal en erhvervsdrivende hjemmeside efter dansk ret som ud
 6. **Serviceområde "Sjælland & omegn"** (bruges i sidetitler, fx "Varmepumpe på Sjælland")
 7. **Påstande, der i dag står på siden** (ordret fra det gamle site): Akut VVS "Hurtig responstid"; Serviceaftaler "Fast månedlig pris", "faste priser", "Prioriteret service"; Fejlfinding "Termografisk inspektion", "moderne udstyr"; Erhverv "Industrielle vandbehandlingsanlæg" — bekræft eller fjern
 8. **Handelsbetingelser** (ordret fra det gamle site): 30 dages tilbudsgyldighed, 8 dages betalingsfrist, "priser inkl. moms", "Sidst opdateret"-datoer
-9. **Privatlivspolitik**: bør gennemgås — fx grundlag for overførsel til Resend (USA) og opbevaringsperiode. Ændres kun efter aftale
+9. **Privatlivspolitik**: bør gennemgås — fx databehandlere (Simply.com, Vercel, Redis) og opbevaringsperiode. E-mailudbyderen er ændret fra Resend til Simply.com (godkendt 2026-12-04). Ændres kun efter aftale
 
 ### Valgfrie forbedringer (kan komme efter lancering)
 - Egne fotos (erstatter Unsplash), Om os-historie, team
@@ -120,10 +133,10 @@ Efter min forståelse skal en erhvervsdrivende hjemmeside efter dansk ret som ud
 |---|---|
 | B1 | Genbrug Vercel-projektet `alok-vvs` (anbefalet) eller nyt projekt? |
 | B2 | Udrulning via privat GitHub-repo eller Vercel CLI? (GitHub kræver første commit — kun med tilladelse) |
-| B3 | Primært værtsnavn: `alokvvs.dk` (anbefalet, matcher koden) med `www` → omdirigering? |
+| B3 | **Besluttet 2026-12-05:** `alokvvs.dk` primær, `www` → 308 til `alokvvs.dk`, `CONTACT_ORIGIN=https://alokvvs.dk` |
 | B4 | Hvem ændrer DNS hos one.com, og skal one.com-webhotellet (ikke mailen) lukkes? |
-| B5 | Må der oprettes en gratis Redis (Upstash) i EU? |
-| B6 | Hvilken Resend-konto, og må domænet tilføjes og en ny nøgle oprettes? |
+| B5 | **Besluttet og udført 2026-12-05:** gratis Upstash Redis i Frankfurt (`alok-vvs-ratelimit`) |
+| B6 | Flyttes MX til Simply.com, og må SPF/DKIM/DMARC for Simply.com tilføjes i DNS? |
 | B7 | Oplysningerne i afsnit 6 "Nødvendigt før lancering" (navn, CVR og adresse er bekræftet; resten mangler) |
 | B8 | Tidspunkt for DNS-skift og den rigtige testmail |
 
@@ -133,7 +146,7 @@ Efter min forståelse skal en erhvervsdrivende hjemmeside efter dansk ret som ud
 2. **Kode**: indarbejd evt. ændrede påstande lokalt → kør `npm run lint`, `npm run typecheck`, `npm test`, produktionsbuild og `MOCK_EMAIL=true npm run test:browser`.
 3. **Git** (kræver tilladelse): commit på `v2-rebuild`; ved B2a oprettes privat GitHub-repo og der pushes.
 4. **Redis** (B5): opret i EU, sæt `RATE_LIMIT_REDIS_REST_URL`/`_TOKEN` og `CONTACT_TRUSTED_IP_HEADER` i Vercel.
-5. **Resend** (B6): tilføj `alokvvs.dk` (EU), opret DKIM/SPF/DMARC-poster hos one.com, vent på *Verified*, opret ny nøgle → `RESEND_API_KEY` i Vercel. (Påvirker ikke web eller MX.)
+5. **Mail via Simply.com** (B6): ejeren sætter `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `CONTACT_EMAIL` og `SMTP_PASSWORD` (Sensitive) i Vercel; afklar MX og Simply.com's tilladelse (afsnit 3).
 6. **Miljøvariabler**: sæt resten (afsnit 4); kør `npm run check:production` lokalt med samme værdier i shell; sørg for at `MOCK_EMAIL` ikke har aktiv værdi.
 7. **Preview-deployment** i Vercel-projektet `alok-vvs`; kontrollér sider, 404, headere, delingsbillede. (Formular på Preview svarer 403/503 — forventet.)
 8. **Produktionsdeployment** (B1/B2) — sitet er stadig ikke synligt på domænet, fordi DNS peger på one.com.
